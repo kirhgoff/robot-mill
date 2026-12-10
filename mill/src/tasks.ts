@@ -368,7 +368,7 @@ export function createTasks(deps: TasksDeps) {
   }
 
   async function queueIssue(issue: LinearIssue) {
-    if (store.listTasks().some((task) => task.ticket_id === issue.identifier)) return false;
+    if (store.listTasks().some((task) => task.ticket_id === issue.identifier && task.state !== "failed" && task.state !== "canceled")) return false;
     store.insertTask({
       kind: "build",
       title: issue.title,

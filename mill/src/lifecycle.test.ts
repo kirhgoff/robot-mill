@@ -108,3 +108,20 @@ test("a stopped review removes its worktree", async () => {
   await tasks.stop(review);
   expect(commands.map((argv) => argv.slice(0, 3).join(" "))).toContain("git worktree remove");
 });
+
+const issue = { identifier: "KIR-1", title: "Widget", description: "", project: "p", labels: [], url: "u", state: "Agent Queue" };
+
+test("a ticket whose build failed can be queued again", async () => {
+  const tasks = farm();
+  await submit(tasks);
+  await tasks.complete(tasks.get("t1")!, { failure: "broke" });
+  expect(await tasks.queueIssue(issue)).toBe(true);
+  expect(tasks.list().filter((task) => task.kind === "build")).toHaveLength(2);
+});
+
+test("a ticket whose build has an open PR is not queued again", async () => {
+  const tasks = farm();
+  await openBuild(tasks);
+  expect(await tasks.queueIssue(issue)).toBe(false);
+  expect(tasks.list().filter((task) => task.kind === "build")).toHaveLength(1);
+});
