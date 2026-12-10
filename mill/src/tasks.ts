@@ -134,6 +134,7 @@ export function createTasks(deps: TasksDeps) {
 
   async function fail(task: Task, reason: string) {
     store.updateTask(task.id, { state: "failed", failure: reason });
+    if (task.kind === "review") await endReview(task);
     if (task.ticket_id) {
       await tracker.move(task.ticket_id, "Agent Failed");
       await tracker.comment(task.ticket_id, reason);
@@ -276,8 +277,9 @@ export function createTasks(deps: TasksDeps) {
   }
 
   async function stop(task: Task) {
-    if (task.session) await tmux.kill(task.session);
     store.updateTask(task.id, { state: "canceled" });
+    if (task.kind === "review") await endReview(task);
+    else if (task.session) await tmux.kill(task.session);
     if (task.ticket_id) {
       await tracker.move(task.ticket_id, "Agent Failed");
       await tracker.comment(task.ticket_id, "stopped by Kirill");

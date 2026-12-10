@@ -85,3 +85,26 @@ test("completing a build twice is refused and queues one review", async () => {
   await expect(tasks.complete(build, { pr_url: prUrl })).rejects.toThrow("not in progress");
   expect(tasks.list().filter((task) => task.kind === "review")).toHaveLength(1);
 });
+
+async function runningReview(tasks: ReturnType<typeof farm>) {
+  await openBuild(tasks);
+  const review = tasks.get("t2")!;
+  await tasks.prepareWorktree(review, "widgets");
+  commands.length = 0;
+  return tasks.get("t2")!;
+}
+
+test("a failed review removes its worktree and kills its session", async () => {
+  const tasks = farm();
+  const review = await runningReview(tasks);
+  await tasks.complete(review, { failure: "broke" });
+  expect(commands.map((argv) => argv.slice(0, 3).join(" "))).toContain("git worktree remove");
+  expect(tmux.sessions.has("mill-t2")).toBe(false);
+});
+
+test("a stopped review removes its worktree", async () => {
+  const tasks = farm();
+  const review = await runningReview(tasks);
+  await tasks.stop(review);
+  expect(commands.map((argv) => argv.slice(0, 3).join(" "))).toContain("git worktree remove");
+});
