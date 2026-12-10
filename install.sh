@@ -12,8 +12,8 @@ port="${MILL_PORT:-7600}"
 uid="$(id -u)"
 agents_dir="$HOME/Library/LaunchAgents"
 logs_dir="$HOME/Library/Logs/mill"
-dotfiles="$HOME/Projects/dotfiles"
-skills_source="$dotfiles/agents/skills"
+skills_source="$repo/skills"
+linear_env="$HOME/.envs/linear/.env"
 env_file="$HOME/.config/mill/mill.env"
 pending=()
 export PATH="$HOME/.local/bin:$PATH"
@@ -93,19 +93,20 @@ fi
 
 command -v claude >/dev/null || { curl -fsSL https://claude.ai/install.sh | bash; }
 
-if [[ -d "$dotfiles/.git" ]]; then
-  git -C "$dotfiles" pull --ff-only
-else
-  mkdir -p "$(dirname "$dotfiles")"
-  GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new" git clone git@github.com:kirhgoff/dotfiles.git "$dotfiles" \
-    || fail "cannot clone kirhgoff/dotfiles: add $mill_user as a read collaborator and accept the invitation"
-fi
 link_skills "$HOME/.claude/skills"
 link_skills "$HOME/.codex/skills"
+
+mkdir -p "$HOME/.local/bin"
+[[ "$(readlink "$HOME/.local/bin/L" || true)" == "$skills_source/linear/L" ]] || ln -sfn "$skills_source/linear/L" "$HOME/.local/bin/L"
 
 if [[ ! -e "$env_file" ]]; then
   mkdir -p "$(dirname "$env_file")"
   (umask 077 && cp "$repo/mill/mill.env.example" "$env_file")
+fi
+
+linear_key="$(grep -E '^LINEAR_API_KEY=.+' "$env_file" | cut -d= -f2- | tr -d "'\"" || true)"
+if [[ -n "$linear_key" ]]; then
+  (umask 077 && echo "LINEAR_API_KEY=$linear_key" | write_if_changed "$linear_env") || true
 fi
 
 tunnel_id="$(grep -E '^MILL_TUNNEL_ID=.+' "$env_file" | cut -d= -f2- | tr -d "'\"" || true)"

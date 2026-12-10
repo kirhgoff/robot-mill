@@ -218,8 +218,8 @@ if [[ "$(whoami)" != "$MILL_USER" ]]; then
   exit 0
 fi
 
-stage "GitHub machine user, SSH key and dotfiles access"
-say "Create a GitHub account for the farm and let it clone your private dotfiles."
+stage "GitHub machine user and SSH key"
+say "Create a GitHub account for the farm."
 open_url "https://github.com/signup"
 step "Sign up as $MILL_USER, or the nearest free name."
 ask MILL_BOT_LOGIN "GitHub username you got:"
@@ -230,15 +230,9 @@ step "Add ~/.ssh/id_ed25519.pub twice: once as Authentication Key, once as Signi
 step "Then: git config --global gpg.format ssh; git config --global user.signingkey ~/.ssh/id_ed25519.pub; git config --global commit.gpgsign true"
 step "Run: gh auth login (GitHub.com, SSH, log in as $MILL_BOT_LOGIN)."
 check_until "gh is logged in" gh auth status
-say "From your own GitHub account, make the farm able to read dotfiles."
-open_url "https://github.com/kirhgoff/dotfiles/settings/access"
-step "Add people → $MILL_BOT_LOGIN → Read."
-open_url "https://github.com/kirhgoff/dotfiles/invitations"
-step "As $MILL_BOT_LOGIN, accept the invitation."
-check_until "$MILL_BOT_LOGIN can read kirhgoff/dotfiles" gh api repos/kirhgoff/dotfiles --jq .permissions.pull
 
 stage "Install the farm"
-say "install.sh installs the tools, clones dotfiles, links skills, writes the tunnel config and LaunchAgents."
+say "install.sh installs the tools, links skills, writes the tunnel config and LaunchAgents."
 confirm "Run install.sh now?" && "$REPO/install.sh"
 [[ "$MILL_BOT_LOGIN" == millwright ]] || write_env MILL_BOT_LOGIN "$MILL_BOT_LOGIN"
 

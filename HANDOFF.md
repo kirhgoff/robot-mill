@@ -172,7 +172,7 @@ Each PR is done when `mise run check` passes, its listed behaviour is covered by
 6. **Resilience.** The turn-end hook endpoint and nudges, plan-limit pause and resume for each adapter, and restart/reconcile.
    - Done when a test kills every fake session, reboots the server, and gets every in-flight task resumed by conversation id.
 7. **Install.**
-   - An idempotent `install.sh` run as millwright: Homebrew `tmux`, `gh`, `cloudflared`; mise; the Claude and Codex CLIs; clone Kirill's dotfiles repo and link his skills into each adapter's skills folder; write each agent's MCP and hook config.
+   - An idempotent `install.sh` run as millwright: Homebrew `tmux`, `gh`, `cloudflared`; mise; the Claude and Codex CLIs; link the skills in `skills/` of this repo into each adapter's skills folder; write each agent's MCP and hook config.
    - LaunchAgents for the mill server and cloudflared, with `KeepAlive`.
    - The setup wizard.
    - Done when running the install twice changes nothing the second time.

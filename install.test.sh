@@ -23,7 +23,6 @@ stub() {
 stub uname 'echo Darwin'
 stub gh 'exit 0'
 stub mise 'exit 0'
-stub git 'if [[ $1 == clone ]]; then mkdir -p "${@: -1}/.git" "${@: -1}/agents/skills"; fi'
 stub launchctl "label=\${@: -1}; label=\${label##*/}
 case \$1 in
   bootstrap) touch \"$stubs/loaded/\$(basename \"\${@: -1}\" .plist)\" ;;
@@ -51,7 +50,8 @@ run_install_or_dump() { run_install || { cat "$work/out.log" >&2; exit 1; }; }
 
 plist="$HOME/Library/LaunchAgents/me.kirhgoff.mill.plist"
 tunnel_plist="$HOME/Library/LaunchAgents/me.kirhgoff.mill-tunnel.plist"
-skills="$HOME/Projects/dotfiles/agents/skills"
+skills="$repo/skills"
+linear_env="$HOME/.envs/linear/.env"
 
 mv "$stubs/bin/cloudflared" "$work/cloudflared"
 mv "$stubs/bin/codex" "$work/codex"
@@ -68,7 +68,8 @@ run_install_or_dump
 
 expect "never calls brew" calls_count 0 "brew"
 expect "installs claude through the installer script" test -x "$stubs/bin/claude"
-expect "clones dotfiles" calls_count 1 "git clone git@github.com:kirhgoff/dotfiles.git"
+expect "links the L command" link_points_to "$HOME/.local/bin/L" "$skills/linear/L"
+expect "writes no linear env without a key" test ! -e "$linear_env"
 expect "links claude skills" link_points_to "$HOME/.claude/skills" "$skills"
 expect "links codex skills" link_points_to "$HOME/.codex/skills" "$skills"
 expect "creates mill.env with mode 600" file_mode 600 "$HOME/.config/mill/mill.env"
@@ -78,7 +79,8 @@ expect "tunnel agent runs the tunnel" grep -q "<string>tunnel</string>" "$tunnel
 expect "bootstraps both agents" calls_count 2 "launchctl bootstrap"
 expect "reports empty keys" grep -q "fill TELEGRAM_BOT_TOKEN" "$work/out.log"
 
-echo "TELEGRAM_BOT_TOKEN=keep-me" > "$HOME/.config/mill/mill.env"
+printf "TELEGRAM_BOT_TOKEN=keep-me\nLINEAR_API_KEY=lin_test\n" > "$HOME/.config/mill/mill.env"
+run_install_or_dump
 : > "$calls"
 sleep 1
 touch "$work/marker"
@@ -87,7 +89,8 @@ run_install_or_dump
 
 expect "second run changes no files" nothing_newer_than "$work/marker"
 expect "second run bootstraps nothing" calls_count 0 "launchctl bootstrap"
-expect "second run pulls dotfiles" calls_count 1 "pull --ff-only"
+expect "writes the linear env with the key" grep -qx "LINEAR_API_KEY=lin_test" "$linear_env"
+expect "linear env has mode 600" file_mode 600 "$linear_env"
 expect "mill.env is never overwritten" grep -q "^TELEGRAM_BOT_TOKEN=keep-me$" "$HOME/.config/mill/mill.env"
 
 echo "tampered" > "$plist"
