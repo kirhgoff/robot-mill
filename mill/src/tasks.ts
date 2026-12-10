@@ -330,7 +330,7 @@ export function createTasks(deps: TasksDeps) {
     if (task.nudges === 0) {
       await tmux.send(task.session as string, idleNudge);
     } else if (task.nudges === 1) {
-      await notifier.send(`worker idle on ${task.ticket_id ?? task.id}: tmux attach -t ${task.session}`);
+      await notifier.send(`worker idle on ${task.ticket_id ?? task.id}: ssh -t millwright@mimi.local tmux attach -t ${task.session}`);
     } else return;
     store.updateTask(task.id, { nudges: task.nudges + 1 });
   }
