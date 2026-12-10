@@ -194,6 +194,7 @@ export function createTasks(deps: TasksDeps) {
   }
 
   async function complete(task: Task, result: { pr_url?: string; failure?: string }) {
+    if (!slotHolding.includes(task.state)) throw new Error(`task ${task.id} is not in progress`);
     recordSignal(task);
     if (result.failure) {
       await fail(task, result.failure);

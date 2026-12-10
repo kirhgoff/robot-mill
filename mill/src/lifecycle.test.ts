@@ -78,3 +78,10 @@ test("a question about a build whose PR is open leaves it pr_open", async () => 
   await tasks.ask(build, "which branch?");
   expect(tasks.get("t1")?.state).toBe("pr_open");
 });
+
+test("completing a build twice is refused and queues one review", async () => {
+  const tasks = farm();
+  const build = await openBuild(tasks);
+  await expect(tasks.complete(build, { pr_url: prUrl })).rejects.toThrow("not in progress");
+  expect(tasks.list().filter((task) => task.kind === "review")).toHaveLength(1);
+});
