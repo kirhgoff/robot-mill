@@ -128,7 +128,7 @@ export function createTasks(deps: TasksDeps) {
   }
 
   function tick() {
-    ticking = ticking.then(runTick);
+    ticking = ticking.catch(() => {}).then(runTick);
     return ticking;
   }
 

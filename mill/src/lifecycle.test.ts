@@ -1,0 +1,67 @@
+import { beforeEach, expect, test } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Notifier } from "./notifier";
+import { openStore, type AgentType } from "./store";
+import { createTasks } from "./tasks";
+import { FakeTmux } from "./tmux.fake";
+import type { Tracker } from "./tracker";
+import { createGit } from "./worktree";
+
+const prUrl = "https://github.com/kirhgoff/widgets/pull/1";
+
+let root: string;
+let tmux: FakeTmux;
+let commands: string[][];
+let failMoves: number;
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "mill-"));
+  tmux = new FakeTmux();
+  commands = [];
+  failMoves = 0;
+});
+
+function farm(pool: AgentType[] = ["claude", "codex"]) {
+  const notifier: Notifier = { send: async () => 1, ask: async () => 1 };
+  let tickets = 0;
+  const tracker: Tracker = {
+    create: async () => ({ id: `KIR-${++tickets}`, url: `https://linear.app/KIR-${tickets}` }),
+    move: async () => {
+      if (failMoves-- > 0) throw new Error("linear down");
+    },
+    comment: async () => {},
+  };
+  return createTasks({
+    store: openStore(":memory:"),
+    tmux,
+    git: createGit(join(root, "projects"), async (argv) => {
+      commands.push(argv);
+      return { code: 0, stdout: "" };
+    }),
+    tracker,
+    notifier,
+    pool,
+    sessionsDir: join(root, "sessions"),
+    baseUrl: () => "http://127.0.0.1:1",
+    hookCommand: ["mill-hook"],
+    checkRepo: async () => {},
+    postReview: async () => {},
+  });
+}
+
+const submit = (tasks: ReturnType<typeof farm>) => tasks.submit({ title: "Widget", description: "", linear_project: "p" });
+
+test("a rejected tick does not stop later ticks", async () => {
+  const tasks = farm(["claude"]);
+  const realStart = tmux.start.bind(tmux);
+  tmux.start = async () => {
+    throw new Error("no tmux");
+  };
+  failMoves = 1;
+  await expect(submit(tasks)).rejects.toThrow("linear down");
+  tmux.start = realStart;
+  await tasks.queueIssue({ identifier: "KIR-9", title: "Next", description: "", project: "p", labels: [], url: "u", state: "Agent Queue" });
+  expect(tasks.get("t2")?.state).toBe("running");
+});
