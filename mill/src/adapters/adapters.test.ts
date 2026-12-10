@@ -85,3 +85,9 @@ test("resume without a prompt leaves the prompt argument out", () => {
   expect(claude.resume({ ...ctx, prompt: "" }).argv.at(-1)).not.toBe("");
   expect(codex.resume({ ...ctx, prompt: "" }).argv.at(-1)).not.toBe("");
 });
+
+test("a reset date without a year that already passed this year means next year", () => {
+  const december = new Date("2026-12-31T10:00:00Z");
+  const hit = claude.detectLimit("You've hit your limit · resets Jan 1, 3pm (Europe/Berlin)", december);
+  expect(hit?.resetAt.toISOString()).toBe("2027-01-01T14:00:00.000Z");
+});

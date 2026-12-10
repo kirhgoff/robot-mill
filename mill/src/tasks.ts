@@ -128,12 +128,13 @@ export function createTasks(deps: TasksDeps) {
   }
 
   function tick() {
-    ticking = ticking.then(runTick);
+    ticking = ticking.catch(() => {}).then(runTick);
     return ticking;
   }
 
   async function fail(task: Task, reason: string) {
     store.updateTask(task.id, { state: "failed", failure: reason });
+    if (task.kind === "review") await endReview(task);
     if (task.ticket_id) {
       await tracker.move(task.ticket_id, "Agent Failed");
       await tracker.comment(task.ticket_id, reason);
@@ -194,6 +195,7 @@ export function createTasks(deps: TasksDeps) {
   }
 
   async function complete(task: Task, result: { pr_url?: string; failure?: string }) {
+    if (!slotHolding.includes(task.state)) throw new Error(`task ${task.id} is not in progress`);
     recordSignal(task);
     if (result.failure) {
       await fail(task, result.failure);
@@ -275,8 +277,9 @@ export function createTasks(deps: TasksDeps) {
   }
 
   async function stop(task: Task) {
-    if (task.session) await tmux.kill(task.session);
     store.updateTask(task.id, { state: "canceled" });
+    if (task.kind === "review") await endReview(task);
+    else if (task.session) await tmux.kill(task.session);
     if (task.ticket_id) {
       await tracker.move(task.ticket_id, "Agent Failed");
       await tracker.comment(task.ticket_id, "stopped by Kirill");
@@ -292,7 +295,7 @@ export function createTasks(deps: TasksDeps) {
 
   async function ask(task: Task, text: string) {
     recordSignal(task);
-    store.updateTask(task.id, { state: "waiting_answer" });
+    if (task.state === "running") store.updateTask(task.id, { state: "waiting_answer" });
     return notifier.ask(task.id, `${ticketPrefix(task)}${text}`);
   }
 
@@ -365,7 +368,7 @@ export function createTasks(deps: TasksDeps) {
   }
 
   async function queueIssue(issue: LinearIssue) {
-    if (store.listTasks().some((task) => task.ticket_id === issue.identifier)) return false;
+    if (store.listTasks().some((task) => task.ticket_id === issue.identifier && task.state !== "failed" && task.state !== "canceled")) return false;
     store.insertTask({
       kind: "build",
       title: issue.title,
