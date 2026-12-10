@@ -65,3 +65,16 @@ test("a rejected tick does not stop later ticks", async () => {
   await tasks.queueIssue({ identifier: "KIR-9", title: "Next", description: "", project: "p", labels: [], url: "u", state: "Agent Queue" });
   expect(tasks.get("t2")?.state).toBe("running");
 });
+
+async function openBuild(tasks: ReturnType<typeof farm>) {
+  await submit(tasks);
+  await tasks.complete(tasks.get("t1")!, { pr_url: prUrl });
+  return tasks.get("t1")!;
+}
+
+test("a question about a build whose PR is open leaves it pr_open", async () => {
+  const tasks = farm();
+  const build = await openBuild(tasks);
+  await tasks.ask(build, "which branch?");
+  expect(tasks.get("t1")?.state).toBe("pr_open");
+});

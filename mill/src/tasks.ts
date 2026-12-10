@@ -292,7 +292,7 @@ export function createTasks(deps: TasksDeps) {
 
   async function ask(task: Task, text: string) {
     recordSignal(task);
-    store.updateTask(task.id, { state: "waiting_answer" });
+    if (task.state === "running") store.updateTask(task.id, { state: "waiting_answer" });
     return notifier.ask(task.id, `${ticketPrefix(task)}${text}`);
   }
 
