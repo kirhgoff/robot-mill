@@ -36,7 +36,10 @@ function parseReset(text: string, now: Date) {
     const today = partsIn(now, zone);
     if (found.month) {
       const month = months.indexOf(found.month.toLowerCase()) + 1;
-      return month ? instantIn(Number(found.year ?? today.year), month, Number(found.day), hour, minute, zone) : null;
+      if (!month) return null;
+      const at = instantIn(Number(found.year ?? today.year), month, Number(found.day), hour, minute, zone);
+      if (found.year || at > now) return at;
+      return instantIn(today.year + 1, month, Number(found.day), hour, minute, zone);
     }
     const at = instantIn(today.year, today.month, today.day, hour, minute, zone);
     return at > now ? at : new Date(at.getTime() + 24 * hourMs);
