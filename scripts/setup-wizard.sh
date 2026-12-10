@@ -292,6 +292,7 @@ write_env LINEAR_WEBHOOK_SECRET "$LINEAR_WEBHOOK_SECRET"
 stage "Log the agents in"
 say "Each tool is logged in once, by hand, as $MILL_USER."
 step "Run: claude   (finish the login, then exit)"
+step "Run: claude --dangerously-skip-permissions   (accept the warning, then exit)"
 step "Run: codex login"
 check_until "claude is logged in" claude auth status
 check_until "codex is logged in" codex login status
