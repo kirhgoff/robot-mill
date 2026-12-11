@@ -66,7 +66,7 @@ test("a silent turn gets a nudge, the next one a Telegram message, and a signal 
   expect(sent).toEqual([]);
 
   await tasks.onTurnEnd("mill-t1", {});
-  expect(sent).toEqual(["worker idle on KIR-1: tmux attach -t mill-t1"]);
+  expect(sent).toEqual(["worker idle on KIR-1: ssh -t millwright@mimi.local tmux attach -t mill-t1"]);
   expect(nudgeText()).toHaveLength(1);
 
   await tasks.onTurnEnd("mill-t1", {});
