@@ -237,16 +237,16 @@ confirm "Run install.sh now?" && "$REPO/install.sh"
 [[ "$MILL_BOT_LOGIN" == millwright ]] || write_env MILL_BOT_LOGIN "$MILL_BOT_LOGIN"
 
 stage "GitHub App mill-inspector"
-say "This App delivers webhooks for all your repos and posts the reviews."
+say "This App delivers webhooks for all your repos and posts the reviews. Create it while signed in as kirhgoff, not millwright-kir."
 WEBHOOK_SECRET="$(openssl rand -hex 32)"
 write_env GITHUB_WEBHOOK_SECRET "$WEBHOOK_SECRET"
 open_url "https://github.com/settings/apps/new"
 step "GitHub App name: mill-inspector. Homepage URL: any."
 step "Webhook URL: https://$DOMAIN/github"
 step "Webhook secret: $WEBHOOK_SECRET"
-step "Permissions: Pull requests write, Contents read, Metadata read."
+step "Permissions: Issues: Read-only, Pull requests: Write, Contents: Read, Metadata: Read."
 step "Subscribe to: Pull request, Pull request review, Pull request review comment, Issue comment."
-step "Create it, then Generate a private key and move it to $PEM_PATH"
+step "Create it, then Generate a private key. From Kirill's account, copy it with: sudo install -o millwright -m 600 ~/Downloads/mill-inspector.*.private-key.pem /Users/millwright/.config/mill/mill-inspector.pem"
 step "Install App → your account → All repositories."
 ask GITHUB_APP_ID "App ID (top of the App settings page):"
 check_until "private key at $PEM_PATH" test -s "$PEM_PATH"
@@ -299,6 +299,7 @@ sleep 5
 check_until "https://$DOMAIN/github answers 401 to an unsigned request" webhook_rejects_unsigned
 say "Last step, from your own account (not $MILL_USER), in the repo checkout:"
 say "  cd mill && bun run src/main.ts protect --all-linear"
+note "If $MILL_BOT_LOGIN is not millwright, pass MILL_BOT_LOGIN=\"$MILL_BOT_LOGIN\" before the command."
 note "It makes every Linear-mapped repo require 1 approval and invites $MILL_BOT_LOGIN as a collaborator."
 
 finish
